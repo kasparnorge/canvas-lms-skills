@@ -1,0 +1,11 @@
+{
+  "name": "canvas-lms-skills",
+  "owner": { "name": "Kaspar Bredahl Rasmussen" },
+  "plugins": [
+    {
+      "name": "canvas-lms",
+      "source": "./",
+      "description": "What Canvas LMS does to the HTML of a page, and how to meet WCAG 2.1 AA within it"
+    }
+  ]
+}

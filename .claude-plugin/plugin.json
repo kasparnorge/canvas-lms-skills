@@ -1,0 +1,7 @@
+{
+  "name": "canvas-lms",
+  "description": "What Canvas LMS does to the HTML of a page, and how to meet WCAG 2.1 AA within it",
+  "author": { "name": "Kaspar Bredahl Rasmussen" },
+  "homepage": "https://github.com/kasparnorge/canvas-lms-skills",
+  "license": "CC-BY-SA-4.0"
+}
