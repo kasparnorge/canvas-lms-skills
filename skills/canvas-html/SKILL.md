@@ -13,52 +13,69 @@ This skill covers **what survives Canvas and how Canvas shows it**: the sanitize
 
 The home of this skill is [github.com/kasparnorge/canvas-lms-skills](https://github.com/kasparnorge/canvas-lms-skills). The facts marked "verified" were tested on Nord University's Canvas, on the dates given.
 
+## The published allowlist and what Canvas really does
+
+Instructure publishes a [Canvas HTML Editor Allowlist](https://community.instructure.com/en/kb/articles/387066-canvas-html-editor-allowlist). Its August 2026 version is much longer than the April one, but **Canvas does not follow it**, above all for CSS: most of the CSS it added is still stripped. The list is wrong in both directions. Some things it lists are stripped (`rel`, `srcset`, most of the new CSS), and some things it leaves out are kept: `data-*` worked long before the article mentioned it, and `rules` on `<table>` is kept although the article no longer lists it. Other unlisted tags and attributes may well work too. So this skill goes by tests, not by the article. If something isn't covered here, a quick API test settles it either way.
+
+**Test of 3 December 2026:** a page created through the REST API in Nord's Canvas (test course 36963) with every disputed tag, attribute and property, then read back. Where this section says "tested", it means that test. Not tested: an open-and-save in the rich content editor (RCE), which may strip more.
+
 ## CSS Properties Canvas STRIPS (never use these in inline styles)
 
-These have been verified through direct testing — Canvas removes them silently:
+All of these are removed silently, although the August 2026 article lists most of them:
 
 | Property | What to use instead |
 |----------|-------------------|
 | `font-weight` (all values: bold, 100-900) | Use `<strong>` or `<b>` tags to make text bold |
 | `text-transform` (uppercase, lowercase, capitalize) | Write text in the desired case directly |
-| `letter-spacing` | No alternative — Canvas removes it entirely |
-| `opacity` | No alternative — use rgba colors for transparency instead |
-| `box-shadow` | Use `border` for visual separation |
-| `transform` | No alternative — use `position` for layout |
+| `letter-spacing` | No alternative |
+| `opacity` | Use rgba colours for transparency |
+| `box-shadow`, `text-shadow` | Use `border` for visual separation |
+| `transform` | No alternative; use `position` for layout |
+| `transition`, `animation` | None: no animation in Canvas |
 | `text-overflow` | No alternative |
 | `counter-reset` / `counter-increment` | Use explicit numbers in HTML instead of CSS counters |
-| `transition` | Stripped — no hover animations in Canvas |
-| `box-sizing` | Don't rely on it. Padding and borders add to the width, so give fixed sizes without them where size matters (Canvas Designer's rings are nested fixed-size `<div>`s, not a border plus padding). Verified October 2026. |
+| `box-sizing` | Don't rely on it. Padding and borders add to the width, so give fixed sizes without them where size matters (Canvas Designer's rings are nested fixed-size `<div>`s, not a border plus padding). |
+| `outline` | Use `border` (and see 2.4.7 below: you can't remove Canvas's focus ring either) |
+| `aspect-ratio`, `object-fit` | Give `width` and `height`, or a padding-top ratio box for embeds |
+| `column-count` (multi-column) | Use grid or flex columns |
+| `hyphens`, `overflow-wrap`, `word-break` | None; keep long words and URLs short or in link text |
+| `accent-color`, `pointer-events`, `text-underline-offset` | None |
+| `position: sticky` / `position: fixed` | Only `static`, `relative`, `absolute` |
 
-The `font-weight` stripping is the #1 gotcha. Even `font-weight: bold` is removed. Heading tags (`<h1>`-`<h6>`) and `<th>` elements are bold by default so they don't need it, but for any other element, wrap text in `<strong>` or `<b>`.
+Tested 3 December 2026 (earlier tests: `font-weight`, `text-transform`, `letter-spacing` April 2026; `box-sizing` October 2026).
 
-**Verified by direct testing on Canvas mobile dark mode (April 2026):** `font-weight`, `text-transform`, and `letter-spacing` were all silently removed from inline `style=""` attributes by the Canvas HTML sanitizer.
+**This is about the `style` attribute in page content only.** The institution's theme CSS (Theme Editor: custom CSS for the browser, mobile CSS for the apps) is not sanitized, so it can use any property, `:hover`, media queries and so on. That is how a theme can do what a page can't, for example by styling `data-*` hooks or Canvas's own classes. But it is the institution's choice and applies to every course, so a page must look right without it.
+
+The `font-weight` stripping is the #1 gotcha. Even `font-weight: bold` is removed. Headings and `<th>` are bold already, but for any other element, wrap text in `<strong>` or `<b>`.
+
+**Kept, from the new properties in the article (tested):** `font-style`, `background-image` (gradients too), `place-items`, `outline-offset`, `user-select`. Everything else the article added and this skill doesn't list as kept is untested: test before you use it.
 
 **Rewritten, not stripped (October 2026):** on an editor save, Canvas turned `border` plus `border-top` into `border-width` / `border-style` / `border-color`. The page looks the same, but don't expect the saved HTML to match what you wrote character for character.
 
-## Official Canvas HTML Editor Allowlist
-
-Canvas publishes an official allowlist of permitted HTML tags, attributes, and CSS properties. Anything not in the allowlist is stripped by the sanitizer. Source: [Canvas HTML Editor Allowlist](https://community.instructure.com/en/kb/articles/387066-canvas-html-editor-allowlist) (as of April 2026).
+## HTML tags
 
 ### Allowed HTML tags
 
+As in the August 2026 article; the ones it added (`h1`, `figure`, `figcaption`, `abbr`, `mark`, `font`) all survived the test.
+
 ```
-a, acronym, address, area, article, aside, audio, b, bdo, big, blockquote, br,
-caption, cite, code, col, colgroup, dd, del, details, dfn, div, dl, dt, em,
-embed, footer, h2, h3, h4, h5, h6, header, hr, i, img, ins, iframe, kbd,
-legend, li, map, nav, object, ol, p, param, picture, pre, q, ruby, rp, rt,
-samp, section, small, span, strike, strong, sub, summary, sup, table, tbody,
-td, tfoot, th, thead, time, tr, track, tt, u, ul, var, video
+a, abbr, acronym, address, area, article, aside, audio, b, bdo, big, blockquote,
+br, caption, cite, code, col, colgroup, dd, del, details, dfn, div, dl, dt, em,
+embed, figcaption, figure, font, footer, h1, h2, h3, h4, h5, h6, header, hr, i,
+iframe, img, ins, kbd, legend, li, map, mark, nav, object, ol, p, param, picture,
+pre, q, rp, rt, ruby, samp, section, small, source, span, strike, strong, sub,
+summary, sup, table, tbody, td, tfoot, th, thead, time, tr, track, tt, u, ul,
+var, video
 ```
 
-**MathML:** annotation, annotation-xml, maction, maligngroup, malignmark, math, menclose, merror, mfenced, mfrac, mglyph, mi, mlabeledtr, mlongdiv, mmultiscripts, mn, mo, mover, mpadded, mphantom, mprescripts, mroot, mrow, ms, mscarries, mscarry, msgroup, msline, mspace, msqrt, msrow, mstack, mstyle, msub, msubsup, msup, mtable, mtd, mtext, mtr, munder, munderover, none, semantics, mark
+`font` is deprecated: don't use it. The article says **Pages remove `object` and `embed`**; calendar event descriptions also remove `param` and any iframe that isn't a Canvas media or app path starting with `/`; discussion replies drop `id` except on inline-media links.
+
+**MathML:** annotation, annotation-xml, maction, maligngroup, malignmark, math, menclose, merror, mfenced, mfrac, mglyph, mi, mlabeledtr, mlongdiv, mmultiscripts, mn, mo, mover, mpadded, mphantom, mprescripts, mroot, mrow, ms, mscarries, mscarry, msgroup, msline, mspace, msqrt, msrow, mstack, mstyle, msub, msubsup, msup, mtable, mtd, mtext, mtr, munder, munderover, none, semantics. `annotation-xml` with `encoding="text/html"` or `application/xhtml+xml` is removed with everything inside it.
 
 ### Tags NOT in the allowlist (removed by Canvas)
 
 | Tag | Why it's missing | What to use instead |
 |---|---|---|
-| `<h1>` | Canvas page title IS the h1 — content should start at h2 for accessibility | **Always use `<h2>`.** Verified April 2026: Canvas does NOT strip `<h1>` in content, but it renders visually identically to `<h2>` (same size, same styling). There is zero benefit to using h1, and it conflicts with accessibility best practice (the page title is already the h1). |
-| `<figure>`, `<figcaption>` | Not in allowlist | Use `<div>` wrapper with `<img>` + `<p>` for caption |
 | `<button>` | Interactive element | Use `<a>` styled as a button |
 | `<form>`, `<input>`, `<select>`, `<textarea>`, `<label>` | No forms in Canvas content | Use Canvas native quiz/assignment features |
 | `<script>`, `<style>`, `<link>` | No scripts or external CSS | Inline styles only |
@@ -68,50 +85,19 @@ td, tfoot, th, thead, time, tr, track, tt, u, ul, var, video
 | `<dialog>` | Not in list | Use styled `<div>` |
 | `<output>` | Not in list | Use `<span>` |
 
+**`<h1>` is kept but don't use it.** The page title is already the h1, and Canvas styles an `<h1>` in content like an `<h2>`. Always start at `<h2>`.
+
+## Attributes
+
 ### Universal attributes (allowed on ALL elements)
 
 ```
-style, class, id, title, role, lang, dir
+style, class, id, title, role, lang, dir, data-*, and the aria-* attributes listed below
 ```
 
-This means `role="..."` and ARIA attributes work for accessibility on any element. However, `aria-*` attributes are separately enumerated in the element-specific list (see below).
+A few `id` values that clash with browser internals are removed (`id="body"`, `id="length"`).
 
-`data-*` attributes are kept too, although the list doesn't name them (next section).
-
-**`tabindex` is not in the list, and Canvas strips it.** Nothing in page content can be made keyboard-focusable that isn't already (links, `<summary>`, media controls). So avoid boxes that scroll sideways: a keyboard user can't reach them. Let content wrap instead (`white-space: pre-wrap` for code).
-
-### `data-*` attributes (kept, though not in the published allowlist)
-
-The published allowlist doesn't list `data-*`, but Canvas keeps them. **Verified October 2026** by creating a page through the REST API and reading it back: `data-*` attributes on `div`, `h3`, `p`, `a`, `span`, `ol`, `li` and `strong` all survived unchanged, including a JSON value (`data-x='{"type":"box"}'`, returned with `&quot;` entities). They are also used in practice as hooks for an institution's custom theme JavaScript, which runs on every page in the browser and in the mobile app's web view.
-
-Use `data-*` for information a script or a tool needs, never for styling:
-- hooks for theme JavaScript (`data-quiz-id="3"`, `data-reveal="answer-2"`)
-- an authoring tool's own markers, so it can load a page back as editable blocks
-
-Prefer them to custom class names for this. The institution's theme CSS loads on every page, and a made-up class (`.box`, `.card`, `.hero`) can collide with a rule in it. Theme CSS has no reason to target your data attributes, and they have no visual effect.
-
-Not yet verified: a Canvas rich content editor (RCE) open-and-save. If the attributes must survive teachers' later edits in the editor, test that path too.
-
-Canvas Designer, for example, writes its block markers as `data-cd` attributes when it publishes a page to Canvas, so it can load the page back as editable blocks; its copied and exported HTML carries no markers.
-
-### Element-specific attributes
-
-Some elements only accept specific attributes. Notable restrictions:
-
-| Element | Allowed attributes |
-|---|---|
-| `<a>` | `href`, `target`, `name` (NO `rel`, `download`) |
-| `<iframe>` | `src`, `width`, `height`, `name`, `align`, `allowfullscreen` (NO `sandbox`, `referrerpolicy`, `loading`, `srcdoc`) |
-| `<img>` | `align`, `alt`, `height`, `src`, `title`, `usemap`, `width` (NO `loading`, `srcset`, `sizes` — use `<picture>` + `<source>` for responsive) |
-| `<video>` | `name`, `src`, `allowfullscreen`, `muted`, `poster`, `width`, `height`, `controls`, `playsinline` |
-| `<audio>` | `name`, `src`, `muted`, `controls` |
-| `<table>` | `summary`, `width`, `border`, `cellpadding`, `cellspacing`, `center`, `frame`, `rules` |
-| `<th>` | `abbr`, `axis`, `colspan`, `rowspan`, `width`, `align`, `valign`, `dir`, `scope` |
-| `<td>` | `abbr`, `axis`, `colspan`, `rowspan`, `width`, `align`, `valign`, `dir` |
-| `<ol>` | `start`, `type` |
-| `<ul>` | `type` |
-
-**ARIA attributes allowed** (via the `aria` element entry in the allowlist):
+**`aria-*`: only the listed ones.** The August 2026 article says "any `aria-*`", but the test stripped `aria-current`, `aria-roledescription` and `aria-details`. Use only these:
 ```
 aria-labelledby, aria-atomic, aria-busy, aria-controls, aria-describedby,
 aria-disabled, aria-dropeffect, aria-flowto, aria-grabbed, aria-haspopup,
@@ -122,27 +108,70 @@ aria-required, aria-selected, aria-sort, aria-valuemax, aria-valuemin,
 aria-valuenow, aria-valuetext
 ```
 
+**`tabindex` is stripped (tested again December 2026).** Nothing in page content can be made keyboard-focusable that isn't already (links, `<summary>`, media controls). So avoid boxes that scroll sideways: a keyboard user can't reach them. Let content wrap instead (`white-space: pre-wrap` for code).
+
+### `data-*` attributes
+
+Canvas keeps `data-*`, and the August 2026 article now says so. **Verified October 2026** by creating a page through the REST API and reading it back: `data-*` attributes on `div`, `h3`, `p`, `a`, `span`, `ol`, `li` and `strong` all survived unchanged, including a JSON value (`data-x='{"type":"box"}'`, returned with `&quot;` entities). They are also used in practice as hooks for an institution's custom theme JavaScript, which runs on every page in the browser and in the mobile app's web view.
+
+**Six names are renamed on save** (the value is kept): `data-url`, `data-method`, `data-remote`, `data-remove`, `data-confirm` and `data-disable-with` become `data-custom-url` and so on (tested for `data-url`). Don't use those six names.
+
+Use `data-*` for information a script or a tool needs, never for styling:
+- hooks for theme JavaScript (`data-quiz-id="3"`, `data-reveal="answer-2"`)
+- an authoring tool's own markers, so it can load a page back as editable blocks
+
+Prefer them to custom class names for this. The institution's theme CSS loads on every page, and a made-up class (`.box`, `.card`, `.hero`) can collide with a rule in it. Theme CSS has no reason to target your data attributes, and they have no visual effect.
+
+Canvas Designer, for example, writes its block markers as `data-cd` attributes when it publishes a page to Canvas, so it can load the page back as editable blocks; its copied and exported HTML carries no markers.
+
+### Element-specific attributes
+
+What the test showed, where it differs from the August 2026 article:
+
+| Element | Allowed attributes |
+|---|---|
+| `<a>` | `href`, `target`, `name`. **`rel` and `download` are stripped**, although the article lists them, and Canvas did not add `rel="noopener"` to `target="_blank"` |
+| `<iframe>` | `src`, `width`, `height`, `name`, `align`, `allowfullscreen`, `frameborder`, `scrolling`, `loading`, `allow`, `sandbox` (NO `referrerpolicy`, `srcdoc`). In `sandbox`, unknown tokens and `allow-top-navigation` are removed; if none are left it stays as `sandbox=""` |
+| `<img>` | `align`, `alt`, `height`, `src`, `title`, `usemap`, `width`, `loading`. **`srcset` and `decoding` are stripped**, although the article lists them |
+| `<video>` | `name`, `src`, `allowfullscreen`, `muted`, `poster`, `width`, `height`, `controls`, `playsinline`. **`preload` and `loop` are stripped**, although the article lists them |
+| `<audio>` | `name`, `src`, `muted`, `controls`, `poster` (and per the article `allow`, `width`, `height`, `playsinline`, untested) |
+| `<source>` | `height`, `media`, `sizes`, `src`, `srcset`, `type`, `width` (article; untested) |
+| `<table>` | `summary`, `width`, `border`, `cellpadding`, `cellspacing`, `frame`, `rules` (`rules` is kept though the article dropped it) |
+| `<th>` | `abbr`, `colspan`, `rowspan`, `width`, `align`, `valign`, `dir`, `scope` |
+| `<td>` | `abbr`, `axis`, `colspan`, `rowspan`, `width`, `align`, `valign`, `dir` |
+| `<ol>` | `start`, `type`. **`reversed` is stripped**, although the article lists it |
+| `<ul>` | `type` |
+| `<col>`, `<colgroup>` | `span`, `width` |
+| `<del>`, `<ins>` | `cite`, `datetime` |
+| `<q>`, `<blockquote>` | `cite` |
+| `<track>` | `default`, `kind`, `label`, `src`, `srclang` |
+
 ### Allowed URL protocols
 
-- `<a href>`: `ftp`, `http`, `https`, `mailto`, `skype`
-- Images, `<iframe>`, `<embed>`, `<object>`: `http`, `https` only (no `ftp` for media)
-- NO `tel:`, `sms:`, `javascript:`, or `data:` URIs
+- Links, images and embeds: `http`, `https`, `ftp`, `mailto`, `tel` (`tel:` tested: kept)
+- **`skype:` is gone**: the test kept the `<a>` but removed its `href`
+- NO `sms:`, `javascript:` or `data:` URIs
 
-### Allowed CSS properties (complete official list)
+### CSS properties on the published list
+
+The August 2026 article lists about 150 properties in categories and says longhands work wherever the shorthand is listed. **Don't trust that list:** see the strips table at the top. What is known to survive:
 
 ```
-background, border, border-radius, clear, color, cursor, direction, display,
-flex, float, font, grid, height, left, line-height, list-style, margin,
-max-height, max-width, min-height, min-width, overflow, overflow-x, overflow-y,
-padding, position, right, text-align, table-layout, text-decoration,
-text-indent, top, vertical-align, visibility, white-space, width, z-index, zoom
+background (incl. background-color, background-image), border (and its
+longhands), border-radius, border-collapse, border-spacing, clear, color, cursor,
+direction, display, flex (and flex-*), float, font (font-size, font-style; NOT
+font-weight), grid (and grid-template-*), gap, align-items, justify-content,
+place-items, height, left, right, top, bottom, line-height, list-style, margin,
+max-height, max-width, min-height, min-width, outline-offset, overflow,
+overflow-x, overflow-y, padding, position (static, relative, absolute),
+table-layout, text-align, text-decoration, text-indent, user-select,
+vertical-align, visibility, white-space, width, z-index, zoom
 ```
 
-**Note on sub-properties:** The allowlist lists `flex`, `grid`, `font`, `background`, `border` as top-level entries. In practice, sub-properties and individual properties work too (e.g., `background-color`, `border-left`, `font-size`, `font-style`). **Canvas sanitizer testing (April 2026) has confirmed that `align-items`, `justify-content`, `flex-direction`, `flex-wrap`, `flex-shrink`, `gap`, `grid-template-columns`, and `grid-template-rows` all survive sanitization** even though they're not explicitly listed. When in doubt, test.
+**Canvas sanitizer testing (April 2026) confirmed that `align-items`, `justify-content`, `flex-direction`, `flex-wrap`, `flex-shrink`, `gap`, `grid-template-columns`, and `grid-template-rows` all survive.** When in doubt, test.
 
 ### Noteworthy allowed CSS properties often overlooked
 
-These are in the allowlist and safe to use:
 - **`cursor`** — for clickable-looking elements (`cursor: pointer` on `<a>` buttons)
 - **`list-style`** — custom bullet styles
 - **`text-indent`** — article-style first-line indenting
@@ -184,11 +213,10 @@ All of these have been verified through direct testing and align with the offici
 
 See the "Tags NOT in the allowlist" table above for the complete list. Quick summary of the most common pitfalls:
 
-- **`<h1>`** — Only `h2`-`h6` are in the allowlist. Canvas pages use `<h1>` for the page title itself. Verified April 2026: Canvas does NOT strip `<h1>` in content, but it renders identically to `<h2>` (same size/styling). **Always use `<h2>`** — it's semantically correct and visually identical. Top-level hero headings can use `font-size: 2em` on `<h2>` to achieve the same visual size.
+- **`<h1>`** — Canvas keeps it, but the page title is already the h1, so content starts at `<h2>` and goes down. A hero heading can use `font-size: 2em` on its `<h2>`.
 - **`<button>`** — use `<a>` styled as buttons instead
 - **`<form>`, `<input>`, `<select>`, `<textarea>`, `<label>`, `<button>`** — use `<div>` containers; no forms in Canvas content
 - **`contenteditable` attribute** — stripped by Canvas (verified April 2026). Tested by pasting `<span contenteditable="true">` into a Canvas page — on save the attribute is removed and the span becomes read-only. There is no way to have typable input fields in Canvas page content. For "fill-in-the-blank" activities, use the "mental blank + reveal" pattern (student commits mentally, clicks to reveal correct answer).
-- **`<figure>`, `<figcaption>`** — use `<div>` wrapper with `<img>` + `<p>` for captions
 - **`<svg>`** — use an `<img>` of an https image instead (see [Icons](#icons))
 - **`<script>` tags and JS event attributes** (`onclick`, `onchange`, etc.)
 - **External CSS** (`<link>`, `<style>` tags) — use inline styles only. That also rules out media queries and `:hover`.
@@ -451,7 +479,7 @@ Universal design is a requirement for every page. The table lists the success cr
 | **2.4.3 Focus order** (A) | Follows the source order, as 1.3.2. |
 | **2.4.4 Link purpose** (A) | Link text says where the link goes, also read alone in a screen reader's list of links: never "klikk her", "les mer" or a bare address. Say when a link opens a file: "Emneplan (PDF, 2 MB)". |
 | **2.4.6 Headings and labels** (AA) | Headings say what the section holds, so a reader can find their way from the headings alone. |
-| **2.4.7 Focus visible** (AA) | `outline` is not on the allowlist, so the page can't turn off Canvas's focus ring. Don't hide it either: nothing positioned on top of links. |
+| **2.4.7 Focus visible** (AA) | Canvas strips `outline` (tested December 2026), so the page can't turn off Canvas's focus ring. Don't hide it either: nothing positioned on top of links. |
 | **2.5.3 Label in name** (A) | The visible text is the name. Leave out `aria-label` on links and controls; if one is needed, it starts with the visible words. |
 
 ### Understandable and robust
@@ -480,7 +508,7 @@ WCAG 2.2 adds AA criteria to 2.1. Two of them touch page content, and meeting th
 Before committing any HTML that goes into Canvas:
 
 **Stripped by Canvas:**
-- [ ] No `font-weight`, `text-transform`, `letter-spacing`, `opacity`, `box-shadow`, `transform`, `transition`, `text-overflow` or CSS counters in any inline style
+- [ ] No property from the strips table in any inline style (`font-weight`, `text-transform`, `letter-spacing`, `opacity`, shadows, `transform`, `transition`, `outline`, `aspect-ratio` and the rest), and no `position: sticky/fixed`
 - [ ] Nothing depends on `box-sizing`
 - [ ] Bold text uses `<strong>` or `<b>` (also in `<summary>` and emphasized `<td>`)
 - [ ] No `tabindex`, `contenteditable`, event attributes, `<script>`, `<style>`, `<svg>`, `<button>` or form elements
